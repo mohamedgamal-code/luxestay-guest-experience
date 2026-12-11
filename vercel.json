@@ -1,0 +1,20 @@
+{
+  "crons": [
+    {
+      "path": "/api/channels/sync",
+      "schedule": "*/30 * * * *"
+    },
+    {
+      "path": "/api/housekeeping/daily-digest",
+      "schedule": "0 16 * * *"
+    },
+    {
+      "path": "/api/bookings/pre-arrival-cron",
+      "schedule": "0 17 * * *"
+    },
+    {
+      "path": "/api/bookings/scheduled-messages-cron",
+      "schedule": "0 18 * * *"
+    }
+  ]
+}

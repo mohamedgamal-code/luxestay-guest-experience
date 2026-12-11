@@ -1,99 +1,97 @@
 /** @format */
-"use client";
 
-import { Mail, Phone, MapPin, ArrowUpRight, Crown } from "lucide-react";
 import Link from "next/link";
+import { getPublicHotelSettings } from "@/lib/services/settingsService";
 
-export default function Footer() {
+export default async function Footer() {
   const currentYear = new Date().getFullYear();
+  const settings = await getPublicHotelSettings();
+  const hotelName = settings.hotel_name || "Pender & Silk";
+
+  const metaParts = [settings.contact_address, settings.contact_phone].filter(
+    Boolean
+  );
 
   return (
-    <footer className="bg-zinc-950 text-white pt-20 pb-10 px-6 border-t border-white/5">
-      <div className="max-w-7xl mx-auto">
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-16 mb-16">
-          
-          {/* --- Brand & Newsletter --- */}
-          <div className="lg:col-span-6 space-y-6">
-            <Link href="/" className="flex items-center gap-2 group">
-               <Crown size={20} className="text-amber-500" />
-               <span className="text-xl font-serif tracking-[0.2em] uppercase">
-                 Luxe<span className="text-amber-500">Stay</span>
-               </span>
+    <footer className="bg-inverse-surface text-inverse-on-surface border-t border-outline/25 py-12">
+      <div className="max-w-7xl mx-auto px-4 md:px-8 flex flex-col gap-8">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="flex flex-col gap-1.5">
+            <Link
+              href="/"
+              className="font-headline text-headline-md text-inverse-on-surface hover:text-inverse-primary transition-colors"
+            >
+              {hotelName}
             </Link>
-            <p className="text-zinc-500 text-sm font-light max-w-sm">
-              تجربة فندقية ملكية في قلب القاهرة، حيث تلتقي الفخامة بالراحة العالمية.
-            </p>
-            
-            {/* Newsletter بسيط جداً */}
-            <form className="relative max-w-xs pt-4">
-              <input 
-                type="email" 
-                placeholder="Email Address" 
-                className="w-full bg-transparent border-b border-white/10 py-2 outline-none focus:border-amber-500 transition-all font-light text-sm"
-              />
-              <button className="absolute right-0 top-6 text-zinc-500 hover:text-amber-500">
-                <ArrowUpRight size={16} />
-              </button>
-            </form>
+            {metaParts.length > 0 && (
+              <span className="font-label text-label-md text-inverse-primary uppercase tabular-nums">
+                {metaParts.join(" · ")}
+              </span>
+            )}
           </div>
 
-          {/* --- Useful Links --- */}
-          <div className="lg:col-span-3 space-y-6">
-            <h4 className="text-[10px] font-bold uppercase tracking-[0.3em] text-zinc-400">
-              Navigation
-            </h4>
-            <ul className="space-y-4">
-              <li>
-                <Link href="/rooms" className="text-sm text-zinc-500 hover:text-white transition-colors font-light">
-                  Luxury Suites
-                </Link>
-              </li>
-              <li>
-                <Link href="/guide" className="text-sm text-zinc-500 hover:text-white transition-colors font-light">
-                  Hotel Guide
-                </Link>
-              </li>
-              <li>
-                <Link href="/" className="text-sm text-zinc-500 hover:text-white transition-colors font-light">
-                  Royal Dining
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* --- Contact Info --- */}
-          <div className="lg:col-span-3 space-y-6">
-            <h4 className="text-[10px] font-bold uppercase tracking-[0.3em] text-zinc-400">
+          <nav
+            aria-label="Footer navigation"
+            className="flex flex-wrap items-center gap-6"
+          >
+            <Link
+              href="/rooms"
+              className="font-body text-body-sm text-inverse-on-surface hover:text-inverse-primary transition-colors duration-150"
+            >
+              Suites
+            </Link>
+            <Link
+              href="/#amenities"
+              className="font-body text-body-sm text-inverse-on-surface hover:text-inverse-primary transition-colors duration-150"
+            >
+              Amenities
+            </Link>
+            <Link
+              href="/guide"
+              className="font-body text-body-sm text-inverse-on-surface hover:text-inverse-primary transition-colors duration-150"
+            >
+              Chinatown
+            </Link>
+            <Link
+              href="/gift-cards"
+              className="font-body text-body-sm text-inverse-on-surface hover:text-inverse-primary transition-colors duration-150"
+            >
+              Gift Cards
+            </Link>
+            <Link
+              href="/manage-booking"
+              className="font-body text-body-sm text-inverse-on-surface hover:text-inverse-primary transition-colors duration-150"
+            >
+              Manage Booking
+            </Link>
+            <Link
+              href="/contact"
+              className="font-body text-body-sm text-inverse-on-surface hover:text-inverse-primary transition-colors duration-150"
+            >
               Contact
-            </h4>
-            <div className="space-y-4">
-              <div className="flex items-center gap-3 text-zinc-500 group">
-                <Phone size={14} className="group-hover:text-amber-500" />
-                <span className="text-xs font-light">+20 123 456 789</span>
-              </div>
-              <div className="flex items-center gap-3 text-zinc-500 group">
-                <Mail size={14} className="group-hover:text-amber-500" />
-                <span className="text-xs font-light">stay@luxestay.com</span>
-              </div>
-              <div className="flex items-center gap-3 text-zinc-500 group">
-                <MapPin size={14} className="group-hover:text-amber-500" />
-                <span className="text-xs font-light">Cairo, Egypt</span>
-              </div>
-            </div>
-          </div>
+            </Link>
+            <Link
+              href="/policies"
+              className="font-body text-body-sm text-inverse-on-surface hover:text-inverse-primary transition-colors duration-150"
+            >
+              Policies
+            </Link>
+            <Link
+              href="/profile"
+              className="font-body text-body-sm text-inverse-on-surface hover:text-inverse-primary transition-colors duration-150"
+            >
+              My Account
+            </Link>
+          </nav>
         </div>
 
-        {/* --- Bottom Line --- */}
-        <div className="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
-          <p className="text-[9px] font-medium uppercase tracking-[0.2em] text-zinc-600">
-            © {currentYear} LuxeStay Sanctuary. All Rights Reserved.
+        <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <p className="font-label text-label-sm text-inverse-on-surface/70 uppercase">
+            © {currentYear} {hotelName} · {settings.contact_email}
           </p>
-          <div className="flex items-center gap-2 text-[9px] text-zinc-700 tracking-widest uppercase">
-            <span>Privacy</span>
-            <span className="text-amber-900">|</span>
-            <span>Terms</span>
-          </div>
+          <p className="font-label text-label-sm text-inverse-on-surface/60 uppercase">
+            {settings.hotel_tagline}
+          </p>
         </div>
       </div>
     </footer>

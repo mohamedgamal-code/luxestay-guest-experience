@@ -1,96 +1,37 @@
-import { supabase } from "@/lib/supabase";
-
 /**
- * دالة إضافة غرفة جديدة (موجودة عندك بالفعل)
+ * Room mutations (create/delete) live in src/lib/services/adminRoomAction.ts (admin-verified Server Actions).
+ * Read helpers call /api/rooms so they work identically in both Supabase and Local Dev Mode.
  */
-export const addRoom = async (roomData: any, imageFile: File) => {
-  try {
-    // 1. رفع الصورة أولاً للـ Storage Bucket
-    const fileExt = imageFile.name.split('.').pop();
-    const fileName = `${Math.random()}.${fileExt}`;
-    const filePath = `room-photos/${fileName}`;
 
-    const { error: uploadError } = await supabase.storage
-      .from('room-images')
-      .upload(filePath, imageFile);
+import type { SuiteRecord } from "@/lib/types/rooms";
 
-    if (uploadError) throw uploadError;
-
-    // 2. الحصول على رابط الصورة العام (Public URL)
-    const { data: { publicUrl } } = supabase.storage
-      .from('room-images')
-      .getPublicUrl(filePath);
-
-    // 3. حفظ بيانات الغرفة في جدول الـ SQL
-    const { data, error } = await supabase
-      .from('rooms')
-      .insert([
-        { 
-          ...roomData, 
-          image_url: publicUrl,
-          is_featured: roomData.is_featured || false 
-        }
-      ]);
-
-    if (error) throw error;
-    return data;
-
-  } catch (error) {
-    console.error("Error adding room:", error);
-    throw error;
-  }
+export const getAllRooms = async (options?: {
+  includeDrafts?: boolean;
+}): Promise<SuiteRecord[]> => {
+  const qs = options?.includeDrafts ? "?includeDrafts=true" : "";
+  const res = await fetch(`/api/rooms${qs}`, { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to fetch rooms");
+  const json = await res.json();
+  return (json.rooms ?? []) as SuiteRecord[];
 };
 
-/**
- * دالة لجلب كل الغرف من قاعدة البيانات
- * مرتبة من الأحدث للأقدم
- */
-export const getAllRooms = async () => {
+export const getRoomById = async (id: string): Promise<SuiteRecord | null> => {
   try {
-    const { data, error } = await supabase
-      .from('rooms')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
-    return data;
-  } catch (error) {
-    console.error("Error fetching all rooms:", error);
-    throw error;
-  }
-};
-// ضيف دي في ملف roomService.ts
-export const getRoomById = async (id: string) => {
-  try {
-    const { data, error } = await supabase
-      .from('rooms')
-      .select('*')
-      .eq('id', id)
-      .single(); // هاتي سجل واحد بس
-
-    if (error) throw error;
-    return data;
+    const res = await fetch(`/api/rooms?id=${encodeURIComponent(id)}`, {
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return (json.room ?? null) as SuiteRecord | null;
   } catch (error) {
     console.error("Error fetching room details:", error);
     return null;
   }
 };
-/**
- * دالة لجلب الغرف المميزة فقط (Featured)
- * بنستخدمها عشان نعرضها في سيكشن خاص في الصفحة الرئيسية
- */
-export const getFeaturedRooms = async () => {
-  try {
-    const { data, error } = await supabase
-      .from('rooms')
-      .select('*')
-      .eq('is_featured', true) // الفلترة هنا
-      .order('created_at', { ascending: false });
 
-    if (error) throw error;
-    return data;
-  } catch (error) {
-    console.error("Error fetching featured rooms:", error);
-    throw error;
-  }
+export const getFeaturedRooms = async (): Promise<SuiteRecord[]> => {
+  const res = await fetch("/api/rooms?featured=true", { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to fetch featured rooms");
+  const json = await res.json();
+  return (json.rooms ?? []) as SuiteRecord[];
 };

@@ -2,17 +2,17 @@
 
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
+import { localDevSignInAction } from "@/app/(auth)/login/actions";
 import { Button } from "@/components/ui/button";
-import { 
-  Loader2, 
-  Crown, 
-  ShieldCheck, 
+import {
+  Loader2,
+  ShieldCheck,
   ChevronRight,
-  Star
+  User,
 } from "lucide-react";
-import Image from "next/image";
 
 // Google Icon Component
 const GoogleIcon = () => (
@@ -24,17 +24,34 @@ const GoogleIcon = () => (
   </svg>
 );
 
-export default function LoginPage() {
+function LoginContent() {
   const [isLoading, setIsLoading] = useState(false);
+  const [localDevMode, setLocalDevMode] = useState(false);
+  const searchParams = useSearchParams();
+  const nextParam = searchParams.get("next");
+
+  useEffect(() => {
+    fetch("/api/auth/session", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((json) => {
+        if (json?.localDevMode) setLocalDevMode(true);
+      })
+      .catch(() => {});
+  }, []);
 
   const handleGoogleLogin = async () => {
     setIsLoading(true);
     const supabase = createClient();
     try {
+      const callbackUrl = new URL(`${window.location.origin}/auth/callback`);
+      if (nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")) {
+        callbackUrl.searchParams.set("next", nextParam);
+      }
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: callbackUrl.toString(),
         },
       });
       if (error) throw error;
@@ -44,108 +61,105 @@ export default function LoginPage() {
     }
   };
 
+  const handleLocalSignIn = async (role: "admin" | "guest") => {
+    setIsLoading(true);
+    await localDevSignInAction(role, nextParam ?? undefined);
+  };
+
   return (
-    <div className="relative min-h-screen w-full flex items-center justify-center overflow-hidden bg-[#020617] pt-20">
-      
-      {/* الخلفية السينمائية مع طبقة تظليل */}
-      <div className="absolute inset-0 z-0">
-        <Image
-          src="/images/LoginPage.jpg" 
-          alt="Luxury Hotel Lobby"
-          fill
-          priority
-          className="object-cover opacity-30 grayscale-[0.3]"
-        />
-        {/* Gradient Overlay for richness */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#020617] via-[#020617]/80 to-transparent" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-amber-900/10 via-[#020617]/60 to-[#020617]" />
-      </div>
+    <div className="min-h-screen w-full flex items-center justify-center bg-surface text-on-surface pt-28 pb-16 px-4">
+      <div className="w-full max-w-md space-y-6">
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-md p-8 md:p-10 space-y-8">
+          {/* Brand Header */}
+          <div className="text-center space-y-2 pb-6 border-b border-outline-variant">
+            <span className="font-label text-label-md text-secondary uppercase block">
+              142 East Pender St · Vancouver
+            </span>
+            <h1 className="font-headline text-display-md-mobile text-primary">
+              Pender &amp; Silk
+            </h1>
+            <p className="font-body text-body-sm text-on-surface-variant pt-1">
+              {localDevMode
+                ? "Local Test Mode active — sign in immediately as administrator or guest."
+                : "Sign in to view your reservations or manage property operations."}
+            </p>
+          </div>
 
-      {/* الكارت العائم */}
-      <div className="relative z-10 w-full max-w-[420px] px-6">
-        
-        <div className="bg-white/[0.04] backdrop-blur-xl border border-white/10 rounded-[2.5rem] p-8 md:p-12 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.8)] relative overflow-hidden group">
-          
-          {/* لمعة خفيفة بتتحرك في الخلفية */}
-          <div className="absolute top-0 -left-full w-full h-full bg-gradient-to-r from-transparent via-white/5 to-transparent group-hover:animate-[shimmer_2s_infinite] pointer-events-none" />
-
-          {/* محتوى الفورم */}
-          <div className="relative z-10 space-y-10">
-            
-            {/* 1. قسم الشعار (نفس ستايل الـ Navbar) */}
-            <div className="flex flex-col items-center text-center space-y-4">
-              <div className="relative group/logo cursor-default">
-                {/* توهج خلف اللوجو */}
-                <div className="absolute inset-0 bg-amber-500/30 blur-2xl rounded-full opacity-50 group-hover/logo:opacity-100 transition-opacity duration-700" />
-                
-                {/* اللوجو نفسه */}
-                <div className="relative bg-gradient-to-br from-amber-400 to-amber-600 p-3.5 rounded-2xl shadow-xl shadow-amber-900/40 transform transition-transform duration-500 group-hover/logo:scale-105">
-                  <Crown className="h-8 w-8 text-white/90" strokeWidth={1.5} />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <h1 className="text-3xl font-serif font-bold text-white tracking-tight">
-                  LuxeStay
-                </h1>
-                <div className="flex items-center justify-center gap-2">
-                  <div className="h-[1px] w-6 bg-gradient-to-r from-transparent to-amber-500/50" />
-                  <p className="text-amber-400 text-[10px] uppercase tracking-[0.25em] font-bold">
-                    Royal Suites
-                  </p>
-                  <div className="h-[1px] w-6 bg-gradient-to-l from-transparent to-amber-500/50" />
-                </div>
-              </div>
-            </div>
-
-            {/* 2. نصوص الترحيب */}
-            <div className="text-center space-y-2">
-              <h2 className="text-2xl font-medium text-white/90">Welcome Back</h2>
-              <p className="text-slate-400 font-light text-sm leading-relaxed">
-                Sign in to access your premium dashboard and manage your bookings.
-              </p>
-            </div>
-
-            {/* 3. زر جوجل */}
-            <div className="space-y-4">
+          {/* Auth Actions */}
+          <div className="space-y-3">
+            {localDevMode ? (
+              <>
+                <Button
+                  type="button"
+                  onClick={() => handleLocalSignIn("admin")}
+                  disabled={isLoading}
+                  className="w-full h-12 rounded-full bg-primary hover:bg-primary-container text-on-primary flex items-center justify-center gap-2.5 font-body text-label-lg"
+                >
+                  {isLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <>
+                      <ShieldCheck className="h-4 w-4 text-on-primary" />
+                      <span>Sign in as Local Admin</span>
+                      <ChevronRight className="h-4 w-4 text-on-primary" />
+                    </>
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => handleLocalSignIn("guest")}
+                  disabled={isLoading}
+                  className="w-full h-12 rounded-full bg-surface-container-lowest hover:bg-surface-container-low text-on-surface border-outline-variant flex items-center justify-center gap-2.5 font-body text-label-lg"
+                >
+                  <User className="h-4 w-4 text-secondary" />
+                  <span>Sign in as Local Guest</span>
+                  <ChevronRight className="h-4 w-4 text-outline" />
+                </Button>
+              </>
+            ) : (
               <Button
+                type="button"
                 onClick={handleGoogleLogin}
                 disabled={isLoading}
-                className="w-full h-14 bg-white hover:bg-slate-50 text-slate-900 rounded-xl flex items-center justify-center gap-3 transition-all duration-300 shadow-lg shadow-black/20 group/btn border-b-4 border-slate-200 active:border-b-0 active:translate-y-1"
+                className="w-full h-12 rounded-full bg-primary hover:bg-primary-container text-on-primary flex items-center justify-center gap-3 font-body text-label-lg transition-colors"
               >
                 {isLoading ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <>
                     <GoogleIcon />
-                    <span className="font-bold tracking-tight text-sm">Continue with Google</span>
-                    <ChevronRight className="h-4 w-4 text-slate-300 group-hover/btn:translate-x-1 transition-transform" />
+                    <span>Continue with Google</span>
+                    <ChevronRight className="h-4 w-4 text-on-primary" />
                   </>
                 )}
               </Button>
-            </div>
-
-            {/* 4. قسم الحماية (Footer Badge) */}
-            <div className="pt-8 border-t border-white/5">
-                <div className="flex items-center justify-center gap-3 px-4 py-3 bg-white/5 rounded-xl border border-white/5">
-                   <ShieldCheck className="h-4 w-4 text-amber-500" />
-                   <div className="flex flex-col text-left">
-                     <span className="text-[10px] text-white/90 font-bold uppercase tracking-wider">Secure Access</span>
-                     <span className="text-[9px] text-slate-500">Encrypted via SSL Protocol</span>
-                   </div>
-                </div>
-            </div>
-
+            )}
           </div>
-        </div>
 
-        {/* روابط الفوتر السفلية */}
-        <div className="mt-8 flex justify-center gap-8 text-[10px] text-slate-500 font-bold uppercase tracking-[0.2em]">
-          <span className="hover:text-amber-400 transition-colors cursor-pointer">Privacy</span>
-          <span className="hover:text-amber-400 transition-colors cursor-pointer">Terms</span>
-          <span className="hover:text-amber-400 transition-colors cursor-pointer">Contact</span>
+          {/* Security Footer */}
+          <div className="pt-5 border-t border-outline-variant flex items-center justify-center gap-2.5 text-on-surface-variant">
+            <ShieldCheck className="h-4 w-4 text-secondary shrink-0" />
+            <span className="font-label text-label-sm uppercase">
+              Encrypted Session · Direct Guest Portal
+            </span>
+          </div>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen w-full flex items-center justify-center bg-surface">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      }
+    >
+      <LoginContent />
+    </Suspense>
   );
 }

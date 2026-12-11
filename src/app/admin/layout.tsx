@@ -1,22 +1,22 @@
-import AdminSidebar from '@/components/admin/AdminSidebar'
+import AdminSidebar from "@/components/admin/AdminSidebar";
 
 export default function AdminLayout({
   children,
 }: {
-  children: React.ReactNode
+  children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen bg-slate-50">
-     
+    <div
+      data-admin-shell="true"
+      className="flex min-h-screen bg-surface text-on-surface"
+    >
       <AdminSidebar />
-      
- 
-      <div className="flex-1 md:ml-64"> 
-       
-        <main className="p-4 md:p-8 pt-24"> 
+
+      <div className="flex-1 min-w-0 md:ml-64">
+        <div className="px-4 pt-24 pb-28 md:px-8 md:pt-28 md:pb-12">
           {children}
-        </main>
+        </div>
       </div>
     </div>
-  )
+  );
 }

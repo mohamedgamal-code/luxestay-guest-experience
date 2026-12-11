@@ -46,3 +46,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local dev fallback store & uploaded test images (never commit)
+.local-data/
+public/uploads/

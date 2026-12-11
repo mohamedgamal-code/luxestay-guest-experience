@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image"; // استيراد Image من Next.js
-import { addRoom } from "@/lib/services/roomService";
+import { createAdminRoom } from "@/lib/services/adminRoomAction";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -51,23 +52,42 @@ export default function AddRoomPage() {
     e.preventDefault();
 
     if (!imageFile) {
-      return alert("Please upload a room image first!");
+      toast.warning("Please upload a room image first!");
+      return;
     }
 
     setLoading(true);
     try {
-      await addRoom(formData, imageFile);
-      alert("Great job! The room has been added successfully. 🎊");
-      router.push("/admin/rooms"); 
-    } catch (error) {
-      alert("Something went wrong. Please check your connection.");
+      const payload = new FormData();
+      payload.set("name", formData.name);
+      payload.set("description", formData.description);
+      payload.set("price_per_night", String(formData.price_per_night));
+      payload.set("category", formData.category);
+      payload.set("capacity", String(formData.capacity));
+      payload.set("is_featured", String(formData.is_featured));
+      payload.set("image", imageFile);
+
+      const res = await createAdminRoom(payload);
+      if (!res.success) {
+        toast.error(res.error || "Could not create room.");
+        return;
+      }
+
+      toast.success(
+        "Suite created! Add gallery photos, amenities, and specs next."
+      );
+      router.push(
+        res.roomId ? `/admin/rooms/${res.roomId}/edit` : "/admin/rooms"
+      );
+    } catch {
+      toast.error("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="max-w-4xl mx-auto py-12 px-4 mb-20 font-sans">
+    <div className="max-w-4xl mx-auto pt-2 pb-12 font-sans">
       <Card className="shadow-[0_20px_50px_rgba(0,0,0,0.1)] rounded-[2.5rem] border-none overflow-hidden bg-white">
         <CardHeader className="bg-gray-50/50 border-b border-gray-100 p-8">
           <CardTitle className="text-3xl font-black text-gray-900 flex items-center gap-3">
